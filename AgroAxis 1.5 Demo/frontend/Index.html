@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <title>AgroAxis – Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- CSS -->
+  <link rel="stylesheet" href="style.css">
+  <link href="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css" rel="stylesheet">
+
+  <!-- Turf.js per le operazioni geospaziali -->
+  <script src="https://cdn.jsdelivr.net/npm/@turf/turf@6/turf.min.js"></script>
+  <script src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"></script>
+</head>
+<body>
+  <!-- Dashboard Container -->
+  <div class="dashboard">
+    <!-- Sidebar -->
+    <nav class="sidebar">
+      <div class="sidebar-logo">
+        <div class="logo-icon">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+            <rect width="28" height="28" rx="6" fill="#7c9cff"/>
+            <path d="M14 7L19 12H16V19H12V12H9L14 7Z" fill="#0f1115"/>
+          </svg>
+        </div>
+        <span class="logo-text">AgroAxis</span>
+      </div>
+
+      <ul class="nav-menu">
+        <li class="nav-item active" onclick="showTab('home')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 12L12 3L21 12M5 10V20H19V10"/>
+          </svg>
+          <span>Home</span>
+        </li>
+        <li class="nav-item" onclick="showTab('overview')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/><path d="M12 2V12L17 17"/>
+          </svg>
+          <span>Overview</span>
+        </li>
+        <li class="nav-item" onclick="showTab('attivita')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2V6M8 2V6M3 10H21"/>
+          </svg>
+          <span>Attività</span>
+        </li>
+        <li class="nav-item" onclick="showTab('gestione')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20 7H4C2.9 7 2 7.9 2 9V19C2 20.1 2.9 21 4 21H20C21.1 21 22 20.1 22 19V9C22 7.9 21.1 7 20 7Z"/>
+            <path d="M16 7V5C16 3.9 15.1 3 14 3H10C8.9 3 8 3.9 8 5V7"/>
+          </svg>
+          <span>Gestione</span>
+        </li>
+        <li class="nav-item" onclick="showTab('business')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 20V10M12 20V4M6 20V14"/>
+          </svg>
+          <span>Business</span>
+        </li>
+        <li class="nav-item" onclick="showTab('axisai')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2L15 8L22 9L17 14L18 21L12 18L6 21L7 14L2 9L9 8L12 2Z"/>
+          </svg>
+          <span>Axis AI</span>
+        </li>
+        <li class="nav-item" onclick="showTab('impostazioni')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/><path d="M12 1V4M12 20V23M4.2 4.2L6.3 6.3M17.7 17.7L19.8 19.8M1 12H4M20 12H23M4.2 19.8L6.3 17.7M17.7 6.3L19.8 4.2"/>
+          </svg>
+          <span>Impostazioni</span>
+        </li>
+      </ul>
+
+      <div class="sidebar-footer">
+        <div class="gps-badge" id="gpsStatus">GPS: inattivo</div>
+      </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main">
+      <!-- TAB: HOME -->
+      <div id="tab-home" class="tab-panel">
+        <div class="page-header">
+          <h1>Dashboard</h1>
+          <p>Panoramica generale delle attività</p>
+        </div>
+
+        <div class="widgets-grid">
+          <!-- Widget: Attività Recente -->
+          <div class="widget">
+            <div class="widget-header">
+              <h3>Attività Recente</h3>
+              <span class="badge" id="activities-badge">—</span>
+            </div>
+            <div class="activity-list" id="recent-activities-list">
+              <!-- Le attività verranno caricate dinamicamente da JavaScript -->
+            </div>
+            <div class="activity-empty" id="activities-empty">
+              <p>Nessuna attività recente.<br>Inizia un progetto in <strong>Overview</strong>.</p>
+            </div>
+          </div>
+
+          <!-- Widget: Scorte -->
+          <div class="widget">
+            <div class="widget-header">
+              <h3>Scorte</h3>
+            </div>
+            <div class="stock-list">
+              <div class="stock-item">
+                <span>Carburante</span>
+                <div class="stock-bar"><div class="stock-fill" style="width:75%;background:#56d364"></div></div>
+                <span>75%</span>
+              </div>
+              <div class="stock-item">
+                <span>Semi</span>
+                <div class="stock-bar"><div class="stock-fill" style="width:45%;background:#7c9cff"></div></div>
+                <span>45%</span>
+              </div>
+              <div class="stock-item">
+                <span>Fertilizzante</span>
+                <div class="stock-bar"><div class="stock-fill" style="width:90%;background:#ffb454"></div></div>
+                <span>90%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Widget: Notifiche -->
+          <div class="widget">
+            <div class="widget-header">
+              <h3>Notifiche</h3>
+              <span class="badge badge-red">3</span>
+            </div>
+            <div class="notification-list">
+              <div class="notification-item">
+                <div class="notification-dot"></div>
+                <div>
+                  <div class="notification-title">Manutenzione programmata</div>
+                  <div class="notification-text">Controllo GPS previsto domani</div>
+                </div>
+              </div>
+              <div class="notification-item">
+                <div class="notification-dot"></div>
+                <div>
+                  <div class="notification-title">Nuovo aggiornamento</div>
+                  <div class="notification-text">Versione 2.1.0 pronta</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Widget: Mini Mappa -->
+          <div class="widget widget-large">
+            <div class="widget-header">
+              <h3>Vista Rapida</h3>
+            </div>
+            <div class="mini-map">
+              <div class="mini-map-placeholder">
+                <svg width="60" height="60" viewBox="0 0 60 60" fill="none">
+                  <circle cx="30" cy="30" r="20" stroke="#7c9cff" stroke-width="2" fill="rgba(124,156,255,0.2)"/>
+                  <circle cx="30" cy="30" r="6" fill="#7c9cff"/>
+                </svg>
+                <p>Posizione attuale</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: OVERVIEW (FUNZIONALE) -->
+      <div id="tab-overview" class="tab-panel" style="display:none;">
+        <div class="overview-layout">
+          <!-- Mappa -->
+          <div class="map-wrapper">
+            <div id="map"></div>
+          </div>
+
+          <!-- Pannello Controlli -->
+          <div class="control-panel" id="controlPanel">
+            <div class="panel-header">
+              <h3>Controlli</h3>
+              <button class="panel-toggle" onclick="togglePanel()">−</button>
+            </div>
+            <div class="panel-body" id="panelBody">
+              <!-- Modalità -->
+              <div class="form-group">
+                <label>Modalità</label>
+                <select id="mode">
+                  <option value="planting">Piantagione (griglia)</option>
+                  <option value="fence">Recinzione (solo bordo)</option>
+                </select>
+              </div>
+
+              <!-- Coordinate -->
+              <div class="form-group">
+                <label>Coordinate del terreno (lng,lat per riga)</label>
+                <textarea id="coords" placeholder="16.58672,38.90550
+16.58902,38.90521
+16.58846,38.90394"></textarea>
+                <small>Clicca sulla mappa per aggiungere vertici. Minimo 3 punti.</small>
+              </div>
+
+              <!-- Parametri PIANTAGIONE -->
+              <div id="plantingParams">
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Distanza piante (m)</label>
+                    <input type="number" id="spacing" value="6" min="0.5" step="0.1">
+                  </div>
+                  <div class="form-group">
+                    <label>Margine bordo (m)</label>
+                    <input type="number" id="margin" value="2" min="0" step="0.1">
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Orientamento</label>
+                    <select id="orientation">
+                      <option value="edge">Allinea al primo lato</option>
+                      <option value="north">Allinea Nord–Sud</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Max punti</label>
+                    <input type="number" id="maxPoints" value="4000" min="100" step="100">
+                  </div>
+                </div>
+              </div>
+
+              <!-- Parametri RECINZIONE -->
+              <div id="fenceParams" class="hidden">
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Distanza paletti (m)</label>
+                    <input type="number" id="fenceSpacing" value="4" min="0.5" step="0.1">
+                  </div>
+                  <div class="form-group">
+                    <label>Opzioni</label>
+                    <select id="fenceIncludeCorners">
+                      <option value="yes">Includi angoli</option>
+                      <option value="no">Solo equidistanti</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Nome Progetto -->
+              <div class="form-group">
+                <label>Nome del Progetto</label>
+                <input type="text" id="project-name" placeholder="Es. Lotto Nord, Campo A...">
+              </div>
+
+              <div class="btn-group">
+                <button class="btn" id="btnAddFromMap">Mappa: <b>ATTIVA</b></button>
+                <button class="btn btn-ghost" id="btnClear">Pulisci</button>
+              </div>
+
+              <div class="btn-group">
+                <button class="btn btn-primary" id="btnCompute">Calcola & Disegna</button>
+                <button class="btn" id="btnExport">Esporta CSV</button>
+              </div>
+
+              <hr class="divider">
+
+              <!-- GPS -->
+              <div class="btn-group">
+                <button class="btn" id="btnGPS">Avvia GPS</button>
+                <button class="btn btn-ghost" id="btnFollow" disabled>Segui posizione</button>
+              </div>
+
+              <button class="btn" onclick="goFullscreen()" style="margin-top:8px;width:100%">Schermo intero</button>
+
+              <div class="info-text" id="gpsInfo">—</div>
+
+              <hr class="divider">
+
+              <!-- NTRIP -->
+              <div class="ntrip-section">
+                <h4>Correzione NTRIP</h4>
+                <div class="form-group">
+                  <label>Bridge WebSocket</label>
+                  <input id="ntripBridge" value="ws://localhost:8081">
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Caster host</label>
+                    <input id="ntripHost" placeholder="rtk2go.com">
+                  </div>
+                  <div class="form-group">
+                    <label>Porta</label>
+                    <input id="ntripPort" type="number" value="2101">
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Mountpoint</label>
+                    <input id="ntripMount" placeholder="MOUNT1">
+                  </div>
+                  <div class="form-group">
+                    <label>SSL</label>
+                    <select id="ntripSSL">
+                      <option value="no">No</option>
+                      <option value="yes">Sì</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Username</label>
+                    <input id="ntripUser">
+                  </div>
+                  <div class="form-group">
+                    <label>Password</label>
+                    <input id="ntripPass" type="password">
+                  </div>
+                </div>
+                <div class="btn-group">
+                  <button class="btn" id="btnNtrip">Connetti</button>
+                  <button class="btn btn-ghost" id="btnNtripDis" disabled>Disconnetti</button>
+                </div>
+                <div class="info-text" id="ntripInfo">—</div>
+              </div>
+
+              <hr class="divider">
+
+              <!-- Sezione POI (Punti di Interesse) -->
+              <div class="poi-section">
+                <h4>📍 Punti di Interesse</h4>
+                <div class="form-group">
+                  <label>Nome Struttura/POI</label>
+                  <input type="text" id="poi-name" placeholder="Es. Magazzino, Laboratorio 1...">
+                </div>
+                <div class="form-group">
+                  <label>Tipo</label>
+                  <select id="poi-type">
+                    <option value="warehouse">🏭 Magazzino</option>
+                    <option value="lab">🔬 Laboratorio</option>
+                    <option value="office">🏢 Ufficio</option>
+                    <option value="water">💧 Punto Acqua</option>
+                    <option value="power">⚡ Punto Elettrico</option>
+                    <option value="other">📌 Altro</option>
+                  </select>
+                </div>
+                <button class="btn btn-poi" id="btnAddPOI">Posiziona Punto sulla Mappa</button>
+                <div class="info-text" id="poiInfo">Clicca per attivare il posizionamento POI</div>
+              </div>
+
+              <hr class="divider">
+
+              <!-- Legenda -->
+              <div class="legend">
+                <span><span class="dot border"></span>Terreno</span>
+                <span id="legendWork"><span class="dot work"></span>Area utile</span>
+                <span><span class="dot point"></span>Punti</span>
+                <span><span class="dot gps"></span>GPS</span>
+                <span><span class="dot done"></span>Piantati</span>
+                <span><span class="dot poi"></span>POI</span>
+              </div>
+
+              <hr class="divider">
+
+              <!-- Statistiche -->
+              <div class="stats-grid">
+                <div class="stat-card">
+                  <div class="stat-label">Superficie Terreno</div>
+                  <div class="stat-value" id="areaTot">—</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-label" id="metricTitle">Superficie Utile</div>
+                  <div class="stat-value" id="metricValue">—</div>
+                  <div class="stat-unit" id="metricTag">m²</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-label">Punti Totali</div>
+                  <div class="stat-value" id="pointCount">—</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-label">Stato</div>
+                  <div id="status" class="stat-status">In attesa...</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: ATTIVITÀ -->
+      <div id="tab-attivita" class="tab-panel" style="display:none;">
+        <div class="page-header">
+          <h1>Attività</h1>
+          <p>Calendario e pianificazione</p>
+        </div>
+        <div class="calendar-mock">
+          <div class="calendar-header">
+            <button class="cal-nav">‹</button>
+            <h2>Marzo 2024</h2>
+            <button class="cal-nav">›</button>
+          </div>
+          <div class="calendar-days">
+            <div class="day-name">Lun</div>
+            <div class="day-name">Mar</div>
+            <div class="day-name">Mer</div>
+            <div class="day-name">Gio</div>
+            <div class="day-name">Ven</div>
+            <div class="day-name">Sab</div>
+            <div class="day-name">Dom</div>
+          </div>
+          <div class="calendar-dates">
+            <div class="date empty"></div>
+            <div class="date empty"></div>
+            <div class="date empty"></div>
+            <div class="date">1</div>
+            <div class="date">2</div>
+            <div class="date active">3</div>
+            <div class="date">4</div>
+            <div class="date">5</div>
+            <div class="date">6</div>
+            <div class="date">7</div>
+            <div class="date">8</div>
+            <div class="date">9</div>
+            <div class="date">10</div>
+            <div class="date">11</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: GESTIONE -->
+      <div id="tab-gestione" class="tab-panel" style="display:none;">
+        <div class="page-header">
+          <h1>Gestione</h1>
+          <p>Inventario e scorte</p>
+        </div>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Articolo</th>
+                <th>Quantità</th>
+                <th>Unità</th>
+                <th>Stato</th>
+                <th>Azioni</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Carburante</td>
+                <td>450</td>
+                <td>L</td>
+                <td><span class="status-ok">Buono</span></td>
+                <td><button class="btn-sm">Modifica</button></td>
+              </tr>
+              <tr>
+                <td>Semi Grano</td>
+                <td>120</td>
+                <td>kg</td>
+                <td><span class="status-warn">Basso</span></td>
+                <td><button class="btn-sm">Modifica</button></td>
+              </tr>
+              <tr>
+                <td>Fertilizzante</td>
+                <td>800</td>
+                <td>kg</td>
+                <td><span class="status-ok">Buono</span></td>
+                <td><button class="btn-sm">Modifica</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB: BUSINESS -->
+      <div id="tab-business" class="tab-panel" style="display:none;">
+        <div class="page-header">
+          <h1>Business</h1>
+          <p>Analisi e report</p>
+        </div>
+        <div class="charts-grid">
+          <div class="chart-card">
+            <h3>Vendite Mensili</h3>
+            <div class="chart-mock">
+              <svg viewBox="0 0 300 150" preserveAspectRatio="none">
+                <polyline points="0,120 50,100 100,80 150,90 200,50 250,60 300,30" stroke="#7c9cff" stroke-width="3" fill="none"/>
+              </svg>
+            </div>
+          </div>
+          <div class="chart-card">
+            <h3>Prezzi di Mercato</h3>
+            <div class="chart-mock bars">
+              <div class="bar" style="height:60%"></div>
+              <div class="bar" style="height:80%"></div>
+              <div class="bar" style="height:45%"></div>
+              <div class="bar" style="height:90%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: AXIS AI -->
+      <div id="tab-axisai" class="tab-panel" style="display:none;">
+        <div class="page-header">
+          <h1>Axis AI</h1>
+          <p>Intelligenza Artificiale</p>
+        </div>
+        <div class="coming-soon">
+          <svg width="80" height="80" viewBox="0 0 80 80" fill="none" stroke="#7c9cff" stroke-width="2">
+            <path d="M40 15L45 30L60 30L48 38L52 53L40 45L28 53L32 38L20 30L35 30L40 15Z"/>
+          </svg>
+          <h2>Funzione in arrivo</h2>
+          <p>L'intelligenza artificiale di Axis sarà presto disponibile.</p>
+        </div>
+      </div>
+
+      <!-- TAB: IMPOSTAZIONI -->
+      <div id="tab-impostazioni" class="tab-panel" style="display:none;">
+        <div class="page-header">
+          <h1>Impostazioni</h1>
+          <p>Configurazione sistema</p>
+        </div>
+        <div class="settings-grid">
+          <!-- Tema / Visibilità -->
+          <div class="settings-card">
+            <h3>☀️ Visibilità</h3>
+            <div class="setting-item">
+              <div class="toggle-switch">
+                <div class="toggle-switch-label">
+                  <span>Sun Mode (Alta Visibilità)</span>
+                  <span>Tema ad alto contrasto per uso all'aperto sotto il sole</span>
+                </div>
+                <label class="toggle-slider">
+                  <input type="checkbox" id="toggle-sun-mode">
+                  <span class="slider"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Generale -->
+          <div class="settings-card">
+            <h3>Generale</h3>
+            <div class="setting-item">
+              <label>Lingua</label>
+              <select><option>Italiano</option><option>English</option></select>
+            </div>
+            <div class="setting-item">
+              <label>Fuso orario</label>
+              <select><option>UTC+1 (CET)</option><option>UTC+2 (CEST)</option></select>
+            </div>
+          </div>
+          
+          <!-- Notifiche -->
+          <div class="settings-card">
+            <h3>Notifiche</h3>
+            <div class="setting-item">
+              <div class="toggle-switch">
+                <div class="toggle-switch-label">
+                  <span>Email notifications</span>
+                  <span>Ricevi notifiche via email</span>
+                </div>
+                <label class="toggle-slider">
+                  <input type="checkbox" checked>
+                  <span class="slider"></span>
+                </label>
+              </div>
+            </div>
+            <div class="setting-item">
+              <div class="toggle-switch">
+                <div class="toggle-switch-label">
+                  <span>Push notifications</span>
+                  <span>Notifiche push nel browser</span>
+                </div>
+                <label class="toggle-slider">
+                  <input type="checkbox" checked>
+                  <span class="slider"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Notifica di Prossimità -->
+  <div id="proximityAlert" class="proximity-alert">
+    <div class="proximity-content">
+      <div class="proximity-title">🎯 Sei sul punto!</div>
+      <div id="proximityText" class="proximity-message">Punto di piantagione rilevato</div>
+      <div class="proximity-actions">
+        <button class="proximity-btn confirm" id="btnProximityConfirm">
+          <span class="btn-icon">✅</span>
+          <span class="btn-text">Conferma Piantato</span>
+        </button>
+        <button class="proximity-btn cancel" id="btnProximityCancel">
+          <span class="btn-icon">❌</span>
+          <span class="btn-text">Ignora</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Barra conferma legacy -->
+  <div id="confirmBar" style="display:none;">
+    <div class="actions">
+      <button class="btn-sm ok" id="btnConfirmYes">Conferma</button>
+      <button class="btn-sm" id="btnConfirmNo">Annulla</button>
+    </div>
+  </div>
+
+  <!-- Avviso Maps -->
+  <div id="maps-warning">
+    <b>La mappa non si è caricata.</b> Controlla Mapbox GL JS e il token.
+  </div>
+
+  <!-- Tab Navigation Script -->
+  <script>
+    // ===== TAB NAVIGATION =====
+    function showTab(tabName) {
+      // Nascondi tutte le tab
+      var tabs = document.querySelectorAll('.tab-panel');
+      for (var i = 0; i < tabs.length; i++) {
+        tabs[i].style.display = 'none';
+      }
+      
+      // Rimuovi active da tutti i nav items
+      var navItems = document.querySelectorAll('.nav-item');
+      for (var i = 0; i < navItems.length; i++) {
+        navItems[i].classList.remove('active');
+      }
+      
+      // Mostra la tab selezionata
+      var selectedTab = document.getElementById('tab-' + tabName);
+      if (selectedTab) {
+        selectedTab.style.display = 'block';
+      }
+      
+      // Attiva il nav item corrispondente
+      for (var i = 0; i < navItems.length; i++) {
+        var item = navItems[i];
+        var onclickAttr = item.getAttribute('onclick');
+        if (onclickAttr && onclickAttr.indexOf(tabName) !== -1) {
+          item.classList.add('active');
+        }
+      }
+      
+      // Se è la Home, aggiorna le attività recenti
+      if (tabName === 'home' && typeof renderRecentActivities === 'function') {
+        renderRecentActivities();
+      }
+    }
+    
+    function togglePanel() {
+      var body = document.getElementById('panelBody');
+      var btn = document.querySelector('.panel-toggle');
+      if (body.style.display === 'none') {
+        body.style.display = 'block';
+        btn.textContent = '−';
+      } else {
+        body.style.display = 'none';
+        btn.textContent = '+';
+      }
+    }
+    
+    // ===== SUN MODE (HIGH CONTRAST THEME) =====
+    function initSunMode() {
+      var toggle = document.getElementById('toggle-sun-mode');
+      if (!toggle) return;
+      
+      // Carica preferenza salvata
+      var savedTheme = localStorage.getItem('theme');
+      if (savedTheme === 'sun') {
+        document.body.classList.add('sun-mode');
+        toggle.checked = true;
+      }
+      
+      // Ascolta cambio toggle
+      toggle.addEventListener('change', function() {
+        if (this.checked) {
+          // Attiva Sun Mode
+          document.body.classList.add('sun-mode');
+          localStorage.setItem('theme', 'sun');
+        } else {
+          // Disattiva Sun Mode (torna a Dark)
+          document.body.classList.remove('sun-mode');
+          localStorage.setItem('theme', 'dark');
+        }
+      });
+    }
+    
+    // Applica tema PRIMA del rendering per evitare flash
+    (function() {
+      var savedTheme = localStorage.getItem('theme');
+      if (savedTheme === 'sun') {
+        document.body.classList.add('sun-mode');
+      }
+    })();
+    
+    // Mostra la tab home all'avvio e inizializza Sun Mode
+    document.addEventListener('DOMContentLoaded', function() {
+      showTab('home');
+      initSunMode();
+      // Renderizza attività recenti all'avvio (dopo che app.js è caricato)
+      setTimeout(function() {
+        if (typeof renderRecentActivities === 'function') {
+          renderRecentActivities();
+        }
+      }, 100);
+    });
+  </script>
+
+  <!-- JavaScript -->
+  <script src="config.js" defer></script>
+  <script src="gps-manager.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>

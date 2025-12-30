@@ -1,0 +1,2 @@
+1) Aggiunta Interfaccia grafica demo
+2) Implementazione "Sun Mode" (colori ad alto contrasto)
